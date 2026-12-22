@@ -1,0 +1,8 @@
+{
+  "name": "phnom-penh-astro-theme", // must match the project name in Cloudflare
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
