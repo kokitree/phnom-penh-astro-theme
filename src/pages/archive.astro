@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import Grid from '../components/Grid.astro';
+import { getPosts, tagSlug } from '../lib/posts';
+const posts = await getPosts();
+const tags = [...new Map(posts.flatMap((p) => p.data.tags).map((t) => [tagSlug(t), t]))].sort();
+---
+<Base title="Archive">
+  <h1>Archive</h1>
+  {tags.length > 0 && <p class="meta tags">{tags.map(([slug, name]) => <a href={`/tags/${slug}/`}>{name}</a>)}</p>}
+  <Grid posts={posts} />
+</Base>

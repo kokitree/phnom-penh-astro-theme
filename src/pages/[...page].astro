@@ -1,0 +1,33 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import { site } from '../config';
+import { getPosts, getPhotos, getType, formatDate } from '../lib/posts';
+
+export const getStaticPaths = (async ({ paginate }) =>
+  paginate(await getPosts(), { pageSize: site.postsPerPage })) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const items = await Promise.all(page.data.map(async (post) => {
+  const photos = await getPhotos(post);
+  return { post, photos, type: getType(post, photos.length), href: `/posts/${post.id}/` };
+}));
+---
+<Base>
+  {items.map(({ post, photos, type, href }, i) => (
+    <article>
+      {photos[0] && <Photo photo={photos[0]} href={href} eager={i === 0} />}
+      {post.data.title && <h2><a href={href}>{post.data.title}</a></h2>}
+      {type === 'story' && post.data.excerpt && <p>{post.data.excerpt}</p>}
+      <div class="meta">
+        <a href={href}>{formatDate(post.data.date)}</a>
+        {type !== 'daily' && <span>{type === 'story' ? 'Story' : 'Series'}, {photos.length} photos</span>}
+      </div>
+    </article>
+  ))}
+  <nav>
+    <span>{page.url.prev && <a href={page.url.prev}>Newer posts</a>}</span>
+    <span>{page.url.next && <a href={page.url.next}>Older posts</a>}</span>
+  </nav>
+</Base>

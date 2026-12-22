@@ -1,0 +1,78 @@
+---
+import { site } from '../config';
+import '../styles.css';
+import { getPosts, getPhotos } from '../lib/posts';
+const { title, description = `Photographs by ${site.name}` } = Astro.props;
+
+// Pages without their own share image use the latest post's cover.
+let { image } = Astro.props;
+if (!image) {
+  for (const post of await getPosts()) {
+    if ((await getPhotos(post)).length) { image = `/og/${post.id}.jpg`; break; }
+  }
+}
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml">
+  <meta name="description" content={description}>
+  <meta property="og:title" content={title ?? site.name}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)}>
+  {image && <meta property="og:image" content={new URL(image, Astro.site)}>}
+  {image && <meta property="og:image:width" content="1200">}
+  {image && <meta property="og:image:height" content="630">}
+  <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'}>
+  <title>{title ? `${title} | ${site.name}` : site.name}</title>
+  <script is:inline define:vars={{ fallback: site.defaultTheme }}>
+    let saved;
+    try { saved = localStorage.getItem('theme'); } catch {}
+    const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = saved || (fallback === 'system' ? system : fallback);
+  </script>
+</head>
+<body>
+  <header>
+    <a href="/">{site.name}</a>
+    <div class="menu">
+      <a href="/archive/">Archive</a>
+      <a href="/about/">About</a>
+      <a href="/rss.xml">RSS</a>
+      <button type="button" id="theme">Night mode</button>
+    </div>
+  </header>
+  <main><slot /></main>
+  <!-- Theme credit: delete this line to remove it -->
+  <footer>Theme: Phnom Penh</footer>
+  <script>
+    const root = document.documentElement;
+    const button = document.getElementById('theme')!;
+    const sync = () => button.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+    button.addEventListener('click', () => {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+      sync();
+    });
+    sync();
+
+    const go = (rel: string) => document.querySelector<HTMLAnchorElement>(`a[rel=${rel}]`)?.click();
+    addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowLeft') go('prev');
+      if (e.key === 'ArrowRight') go('next');
+    });
+    let x = 0, y = 0;
+    addEventListener('touchstart', (e) => ({ clientX: x, clientY: y } = e.touches[0]), { passive: true });
+    addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x;
+      const dy = e.changedTouches[0].clientY - y;
+      if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) go(dx > 0 ? 'prev' : 'next');
+    });
+  </script>
+  <style>footer { max-width: 960px; margin: 0 auto; padding: 24px; color: var(--muted); font-size: .85rem; }</style>
+</body>
+</html>

@@ -1,0 +1,17 @@
+---
+import { Image } from 'astro:assets';
+import { site } from '../config';
+const { photo, eager = false, href } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+<figure>
+  <Tag href={href}>
+    <Image src={photo.src} alt={photo.alt} layout="constrained" width={Math.min(photo.src.width, 1600)} height={Math.round(Math.min(photo.src.width, 1600) * photo.src.height / photo.src.width)} loading={eager ? 'eager' : 'lazy'} />
+  </Tag>
+  {(photo.caption || (site.showExif && photo.exif)) && (
+    <figcaption>
+      <span>{photo.caption}</span>
+      {site.showExif && <span>{photo.exif}</span>}
+    </figcaption>
+  )}
+</figure>

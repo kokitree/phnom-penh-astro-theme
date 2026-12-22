@@ -1,0 +1,31 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { getPosts, getPhotos, getType, formatDate, tagSlug } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({ params: { id: post.id }, props: { post, newer: posts[i - 1], older: posts[i + 1] } }));
+}
+
+const { post, newer, older } = Astro.props;
+const photos = await getPhotos(post);
+const type = getType(post, photos.length);
+const { Content } = await render(post);
+const title = post.data.title ?? formatDate(post.data.date);
+---
+<Base title={title} description={post.data.excerpt ?? photos[0]?.caption} image={photos[0] && `/og/${post.id}.jpg`}>
+  <article>
+    <h1>{title}</h1>
+    {post.data.title && <p class="meta">{formatDate(post.data.date)}</p>}
+    {type === 'story'
+      ? <>{photos[0] && <Photo photo={photos[0]} eager />}<div class="prose"><Content /></div></>
+      : <>{photos.map((photo, i) => <Photo photo={photo} eager={i === 0} />)}<div class="prose"><Content /></div></>}
+    {post.data.tags.length > 0 && <p class="meta tags">{post.data.tags.map((t) => <a href={`/tags/${tagSlug(t)}/`}>{t}</a>)}</p>}
+  </article>
+  <nav>
+    <span>{older && <a rel="prev" href={`/posts/${older.id}/`}>Previous</a>}</span>
+    <span>{newer && <a rel="next" href={`/posts/${newer.id}/`}>Next</a>}</span>
+  </nav>
+</Base>

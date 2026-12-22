@@ -1,0 +1,18 @@
+---
+import { Image } from 'astro:assets';
+import { getPhotos, formatDate } from '../lib/posts';
+const items = await Promise.all(Astro.props.posts.map(async (post) => ({ post, cover: (await getPhotos(post))[0] })));
+const months = Map.groupBy(items, ({ post }) => post.data.date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
+---
+{[...months].map(([month, list]) => (
+  <section>
+    <h2>{month}</h2>
+    <div class="grid">
+      {list.map(({ post, cover }) => (
+        <a href={`/posts/${post.id}/`} aria-label={post.data.title ?? formatDate(post.data.date)}>
+          {cover && <Image src={cover.src} alt="" width={400} height={Math.round(400 * cover.src.height / cover.src.width)} />}
+        </a>
+      ))}
+    </div>
+  </section>
+))}

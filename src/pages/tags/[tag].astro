@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import Grid from '../../components/Grid.astro';
+import { getPosts, tagSlug } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const tags = new Map(posts.flatMap((p) => p.data.tags).map((t) => [tagSlug(t), t]));
+  return [...tags].map(([tag, name]) => ({ params: { tag }, props: { name, posts: posts.filter((p) => p.data.tags.some((t) => tagSlug(t) === tag)) } }));
+}
+const { name, posts } = Astro.props;
+---
+<Base title={name}>
+  <h1>{name}</h1>
+  <p><a href="/archive/">All posts</a></p>
+  <Grid posts={posts} />
+</Base>
